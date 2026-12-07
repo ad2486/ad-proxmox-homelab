@@ -1,0 +1,17 @@
+[Unit]
+Description=PostgreSQL (dev)
+
+[Container]
+Image={{ pg_image }}
+ContainerName=pg
+PublishPort=5432:5432
+Environment=POSTGRES_USER={{ pg_user }}
+Environment=POSTGRES_DB={{ pg_db }}
+Environment=POSTGRES_PASSWORD={{ pg_password }}
+Volume=pgdata:/var/lib/postgresql
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

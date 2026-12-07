@@ -1,0 +1,17 @@
+[Unit]
+Description=Portainer
+
+[Container]
+Image={{ portainer_image }}
+ContainerName=portainer
+PublishPort=9443:9443
+# O SELinux bloqueia o acesso ao socket sem isto
+SecurityLabelDisable=true
+Volume=%t/podman/podman.sock:/var/run/docker.sock
+Volume=portainer_data:/data
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

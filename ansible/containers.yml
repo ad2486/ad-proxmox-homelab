@@ -1,0 +1,74 @@
+---
+# Postgres e Portainer como containers rootless gerenciados por Quadlet.
+# Se já existirem containers criados na mão com os mesmos nomes (pg, portainer),
+# remova antes:  podman rm -f pg portainer
+- name: Preparar o host (root)
+  hosts: containers
+  become: true
+  tasks:
+    - name: Manter os serviços do usuário rodando sem login (linger)
+      ansible.builtin.command: loginctl enable-linger {{ ansible_user }}
+      args:
+        creates: /var/lib/systemd/linger/{{ ansible_user }}
+
+    - name: Instalar o podman
+      ansible.builtin.dnf:
+        name: podman
+        state: present
+
+    - name: Liberar as portas dos containers
+      ansible.posix.firewalld:
+        port: "{{ item }}"
+        permanent: true
+        immediate: true
+        state: enabled
+      loop:
+        - 5432/tcp
+        - 9443/tcp
+
+- name: Containers rootless (usuário)
+  hosts: containers
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ ansible_user_uid }}"
+  tasks:
+    - name: Criar o diretório dos Quadlets
+      ansible.builtin.file:
+        path: "{{ ansible_env.HOME }}/.config/containers/systemd"
+        state: directory
+        mode: "0755"
+
+    - name: Habilitar o socket do podman (usado pelo Portainer)
+      ansible.builtin.systemd:
+        name: podman.socket
+        scope: user
+        enabled: true
+        state: started
+
+    - name: Instalar o Quadlet do Postgres
+      ansible.builtin.template:
+        src: files/pg.container.j2
+        dest: "{{ ansible_env.HOME }}/.config/containers/systemd/pg.container"
+        mode: "0600"
+      register: pg_unit
+
+    - name: Instalar o Quadlet do Portainer
+      ansible.builtin.template:
+        src: files/portainer.container.j2
+        dest: "{{ ansible_env.HOME }}/.config/containers/systemd/portainer.container"
+        mode: "0644"
+      register: portainer_unit
+
+    - name: Recarregar o systemd do usuário
+      ansible.builtin.systemd:
+        scope: user
+        daemon_reload: true
+      when: pg_unit.changed or portainer_unit.changed
+
+    - name: Subir os containers
+      ansible.builtin.systemd:
+        name: "{{ item }}.service"
+        scope: user
+        state: started
+      loop:
+        - pg
+        - portainer

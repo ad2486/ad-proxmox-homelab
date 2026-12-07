@@ -1,0 +1,42 @@
+---
+- name: Configuração base dos nós
+  hosts: nodes
+  become: true
+  tasks:
+    - name: Atualizar todos os pacotes
+      ansible.builtin.dnf:
+        name: "*"
+        state: latest
+
+    - name: Instalar pacotes base
+      ansible.builtin.dnf:
+        name: "{{ base_packages }}"
+        state: present
+
+    - name: Registrar os nós em /etc/hosts
+      ansible.builtin.lineinfile:
+        path: /etc/hosts
+        regexp: '\s{{ item.name }}$'
+        line: "{{ item.ip }} {{ item.name }}"
+      loop: "{{ cluster_hosts }}"
+
+    # Exige --agent enabled=1 na VM (o template já vem assim) e a VM ligada depois disso.
+    - name: Habilitar o guest agent
+      ansible.builtin.systemd:
+        name: qemu-guest-agent
+        enabled: true
+        state: started
+
+    - name: Habilitar o firewalld
+      ansible.builtin.systemd:
+        name: firewalld
+        enabled: true
+        state: started
+
+    - name: Liberar portas no firewalld
+      ansible.posix.firewalld:
+        port: "{{ item }}"
+        permanent: true
+        immediate: true
+        state: enabled
+      loop: "{{ firewall_ports }}"

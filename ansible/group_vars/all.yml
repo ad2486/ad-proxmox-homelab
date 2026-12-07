@@ -1,0 +1,28 @@
+---
+# Hosts que cada no deve enxergar pelo nome
+cluster_hosts:
+  - { ip: 192.168.15.11, name: no1 }
+  - { ip: 192.168.15.12, name: no2 }
+  - { ip: 192.168.15.13, name: no3 }
+
+# Pacotes para os testes de falha de rede
+base_packages:
+  - iproute-tc
+  - iptables-nft
+  - tcpdump
+  - nmap-ncat
+  - firewalld
+
+# Portas liberadas no firewalld (alem do SSH)
+firewall_ports: []
+
+# --- Containers (no1) ---
+pg_image: docker.io/library/postgres:19
+pg_user: dev
+pg_db: devdb
+# NAO versionar a senha real. Passe na execucao:
+#   ansible-playbook containers.yml -e pg_password=...
+# ou guarde com ansible-vault.
+pg_password: CHANGE_ME
+
+portainer_image: docker.io/portainer/portainer-ce:lts
