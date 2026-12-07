@@ -13,12 +13,17 @@
         name: "{{ base_packages }}"
         state: present
 
-    - name: Registrar os nós em /etc/hosts
-      ansible.builtin.lineinfile:
-        path: /etc/hosts
-        regexp: '\s{{ item.name }}$'
-        line: "{{ item.ip }} {{ item.name }}"
-      loop: "{{ cluster_hosts }}"
+    - name: Registrar os nós em /etc/hosts e no template do cloud-init
+      ansible.builtin.blockinfile:
+        path: "{{ item }}"
+        marker: "# {mark} ANSIBLE cluster hosts"
+        block: |
+          {% for h in cluster_hosts %}
+          {{ h.ip }} {{ h.name }}
+          {% endfor %}
+      loop:
+        - /etc/hosts
+        - /etc/cloud/templates/hosts.redhat.tmpl
 
     # Exige --agent enabled=1 na VM (o template já vem assim) e a VM ligada depois disso.
     - name: Habilitar o guest agent
