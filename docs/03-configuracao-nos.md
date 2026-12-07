@@ -10,6 +10,8 @@ sudo dnf update -y
 
 ## Nomes dos nós
 
+O `/etc/hosts` é gerenciado pelo cloud-init (`manage_etc_hosts`): ele regenera o arquivo **a cada boot** a partir de `/etc/cloud/templates/hosts.redhat.tmpl`. Escrever só no `/etc/hosts` não persiste. As entradas precisam ir nos dois lugares:
+
 ```
 sudo tee -a /etc/hosts <<EOF
 192.168.15.11 no1
@@ -17,6 +19,10 @@ sudo tee -a /etc/hosts <<EOF
 192.168.15.13 no3
 EOF
 ```
+
+O `ansible/base.yml` faz isso de forma idempotente (com `blockinfile`), então prefira ele. O método manual acima acrescenta linhas a cada execução
+
+Para conferir, reinincie o nó e rode `cat /etc/hosts`: as três entradas devem continuar lá.
 
 ## Guest agent
 
